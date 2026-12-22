@@ -447,3 +447,41 @@ echo "Hello, world2!"
 		}
 	}
 }
+
+func TestTasksHeadingDirectlyAfterAnotherHeading(t *testing.T) {
+	for _, first := range []string{"* Foo", "** Foo"} {
+		t.Run(first, func(t *testing.T) {
+			p, err := NewParser(strings.NewReader(first+`
+** Tasks
+*** hello
+Prints hello
+`+codeBlockStarter+` sh
+echo hello
+`+codeBlockEnd+`
+*** world
+Prints world
+Requires: hello
+`+codeBlockStarter+` sh
+echo world
+`+codeBlockEnd+`
+`), nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			result, err := p.Parse()
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			expected := models.Tasks{
+				{Name: "hello", Description: []string{"Prints hello"}, Script: "echo hello\n"},
+				{Name: "world", Description: []string{"Prints world"}, Script: "echo world\n", DependsOn: []string{"hello"}},
+			}
+			if len(result) != len(expected) {
+				t.Fatalf("want %d tasks, got %d: %v", len(expected), len(result), result)
+			}
+			for i := range result {
+				assertTask(t, expected[i], result[i])
+			}
+		})
+	}
+}
