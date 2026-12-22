@@ -302,7 +302,9 @@ func (p *parser) parseTask() (ok bool, err error) {
 func NewParser(r io.Reader, heading *string) (p parser, err error) {
 	p.scanner = bufio.NewScanner(r)
 	for p.scan() {
-		ok, level, text, markerFound := p.parseHeading(true)
+		// Do not advance here: if this heading is not the tasks heading, the
+		// loop's own scan moves on, and the next line may be the tasks heading.
+		ok, level, text, markerFound := p.parseHeading(false)
 		if !ok {
 			continue
 		}
@@ -315,6 +317,7 @@ func NewParser(r io.Reader, heading *string) (p parser, err error) {
 		}
 
 		p.rootHeadingLevel = level
+		p.scan()
 		return
 	}
 	err = ErrNoTasksHeading
